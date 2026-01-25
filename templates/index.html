@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real-Time Phishing Detection System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .card-shadow {
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+        .pulse-animation {
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .slide-in {
+            animation: slideIn 0.5s ease-out;
+        }
+        @keyframes slideIn {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <!-- Header -->
+    <header class="gradient-bg text-white py-6">
+        <div class="container mx-auto px-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <i class="fas fa-shield-alt text-3xl"></i>
+                    <h1 class="text-2xl font-bold">Phishing Detection System</h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <div class="flex items-center space-x-2">
+                        <div id="connection-status" class="w-3 h-3 bg-green-500 rounded-full pulse-animation"></div>
+                        <span id="connection-text" class="text-sm">Connected</span>
+                    </div>
+                    <div class="text-sm">
+                        <i class="fas fa-clock mr-1"></i>
+                        <span id="current-time"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <div class="container mx-auto px-4 py-8">
+        <!-- Statistics Dashboard -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <div class="bg-white rounded-lg p-6 card-shadow">
+                <div class="flex items-center">
+                    <div class="p-3 rounded-full bg-blue-100 text-blue-600">
+                        <i class="fas fa-search text-xl"></i>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-sm font-medium text-gray-600">Total Checks</p>
+                        <p class="text-2xl font-bold text-gray-900" id="total-checks">0</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-lg p-6 card-shadow">
+                <div class="flex items-center">
+                    <div class="p-3 rounded-full bg-red-100 text-red-600">
+                        <i class="fas fa-exclamation-triangle text-xl"></i>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-sm font-medium text-gray-600">Phishing Detected</p>
+                        <p class="text-2xl font-bold text-gray-900" id="phishing-detected">0</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-lg p-6 card-shadow">
+                <div class="flex items-center">
+                    <div class="p-3 rounded-full bg-green-100 text-green-600">
+                        <i class="fas fa-check-circle text-xl"></i>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-sm font-medium text-gray-600">Safe Detected</p>
+                        <p class="text-2xl font-bold text-gray-900" id="safe-detected">0</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-lg p-6 card-shadow">
+                <div class="flex items-center">
+                    <div class="p-3 rounded-full bg-purple-100 text-purple-600">
+                        <i class="fas fa-qrcode text-xl"></i>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-sm font-medium text-gray-600">QR Codes</p>
+                        <p class="text-2xl font-bold text-gray-900" id="qr-processed">0</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Detection Interface -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- URL Detection -->
+            <div class="bg-white rounded-lg p-6 card-shadow">
+                <h2 class="text-xl font-bold text-gray-900 mb-6">
+                    <i class="fas fa-link mr-2 text-blue-600"></i>
+                    URL Detection
+                </h2>
+                
+                <form id="url-form" class="space-y-4">
+                    <div>
+                        <label for="url-input" class="block text-sm font-medium text-gray-700 mb-2">
+                            Enter URL to check
+                        </label>
+                        <input type="url" id="url-input" name="url" 
+                               placeholder="https://example.com" 
+                               class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    </div>
+                    
+                    <button type="submit" id="check-url-btn" 
+                            class="w-full bg-blue-600 text-white py-3 px-4 rounded-lg hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition duration-200">
+                        <i class="fas fa-search mr-2"></i>
+                        Check URL
+                    </button>
+                </form>
+                
+                <div id="url-result" class="mt-6 hidden">
+                    <div class="p-4 rounded-lg border">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-sm font-medium text-gray-600">Result:</span>
+                            <span id="url-prediction" class="px-3 py-1 rounded-full text-sm font-medium"></span>
+                        </div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-sm font-medium text-gray-600">Confidence:</span>
+                            <span id="url-confidence" class="text-sm font-medium"></span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-medium text-gray-600">URL:</span>
+                            <span id="url-checked" class="text-sm text-gray-900 break-all"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- QR Code Detection -->
+            <div class="bg-white rounded-lg p-6 card-shadow">
+                <h2 class="text-xl font-bold text-gray-900 mb-6">
+                    <i class="fas fa-qrcode mr-2 text-green-600"></i>
+                    QR Code Detection
+                </h2>
+                
+                <form id="qr-form" class="space-y-4">
+                    <div>
+                        <label for="qr-file" class="block text-sm font-medium text-gray-700 mb-2">
+                            Upload QR Code Image
+                        </label>
+                        <input type="file" id="qr-file" name="file" accept="image/*"
+                               class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                    </div>
+                    
+                    <button type="submit" id="check-qr-btn"
+                            class="w-full bg-green-600 text-white py-3 px-4 rounded-lg hover:bg-green-700 focus:ring-2 focus:ring-green-500 focus:ring-offset-2 transition duration-200">
+                        <i class="fas fa-upload mr-2"></i>
+                        Check QR Code
+                    </button>
+                </form>
+                
+                <div id="qr-result" class="mt-6 hidden">
+                    <div class="p-4 rounded-lg border">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-sm font-medium text-gray-600">Result:</span>
+                            <span id="qr-prediction" class="px-3 py-1 rounded-full text-sm font-medium"></span>
+                        </div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-sm font-medium text-gray-600">Confidence:</span>
+                            <span id="qr-confidence" class="text-sm font-medium"></span>
+                        </div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-sm font-medium text-gray-600">QR Data:</span>
+                            <span id="qr-data" class="text-sm text-gray-900 break-all"></span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-medium text-gray-600">Filename:</span>
+                            <span id="qr-filename" class="text-sm text-gray-900"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Detection History -->
+        <div class="mt-8">
+            <div class="bg-white rounded-lg p-6 card-shadow">
+                <h2 class="text-xl font-bold text-gray-900 mb-6">
+                    <i class="fas fa-history mr-2 text-purple-600"></i>
+                    Detection History
+                </h2>
+                
+                <div id="detection-history" class="space-y-3 max-h-96 overflow-y-auto">
+                    <div class="text-center text-gray-500 py-8">
+                        <i class="fas fa-inbox text-4xl mb-4"></i>
+                        <p>No detections yet. Start checking URLs or QR codes!</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-lg p-6 flex items-center space-x-4">
+            <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+            <span class="text-lg font-medium text-gray-900">Processing...</span>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 space-y-2"></div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
