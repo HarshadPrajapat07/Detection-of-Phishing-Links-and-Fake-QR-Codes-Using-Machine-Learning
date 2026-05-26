@@ -365,13 +365,6 @@ For support and questions:
 - OpenCV and Pyzbar for QR code processing
 - The cybersecurity community for dataset contributions
 
-## 📚 References
 
-1. Chen, T., & Guestrin, C. (2016). XGBoost: A Scalable Tree Boosting System
-2. Upadhyay, N., & Upadhyay, S. (2021). Machine Learning for Cybersecurity
-3. PhishTank - Community phishing database
-4. ISCX-URL2016 Dataset - University of New Brunswick
-
----
 
 **Note**: This system is designed for educational and research purposes. Always validate results with additional security measures in production environments.
